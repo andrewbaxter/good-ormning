@@ -87,6 +87,36 @@ pub enum ExprParent {
     Interval,
 }
 
+pub fn is_sql_literal(e: &Expr) -> bool {
+    return match e {
+        Expr::LitAnyDecimal(_) |
+        Expr::LitAnyFloat(_) |
+        Expr::LitAnyInt(_) |
+        Expr::LitBool(_) |
+        Expr::LitBytes(_) |
+        Expr::LitF32(_) |
+        Expr::LitF64(_) |
+        Expr::LitI16(_) |
+        Expr::LitI32(_) |
+        Expr::LitI64(_) |
+        Expr::LitNull(_) |
+        Expr::LitDate(_) |
+        Expr::LitString(_) |
+        Expr::LitTime(_) |
+        Expr::LitTimestamp(_) |
+        Expr::LitU32(_) |
+        Expr::LitU64(_) => true,
+        #[cfg(feature = "chrono")]
+        Expr::LitDatetimeChrono(_) => true,
+        #[cfg(feature = "jiff")]
+        Expr::LitDatetimeJiff(_) => true,
+        Expr::LitArray(elements) => elements.iter().all(is_sql_literal),
+        Expr::Paren(e) => is_sql_literal(e),
+        Expr::PrefixOp { op: PrefixOp::Minus, right } => is_sql_literal(right),
+        _ => false,
+    };
+}
+
 pub fn check_assignable(
     errs: &mut Errs,
     path: &rpds::Vector<String>,
@@ -141,7 +171,8 @@ pub fn check_assignable(
             );
         }
     }
-    if left.type_.custom != right.type_.custom && right.type_.type_ != SimpleSimpleType::AnyNull {
+    if left.type_.custom != right.type_.custom && right.type_.type_ != SimpleSimpleType::AnyNull &&
+        !(right.type_.custom.is_none() && source.is_some_and(is_sql_literal)) {
         errs.err(
             path,
             format!(

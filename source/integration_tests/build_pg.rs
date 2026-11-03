@@ -410,6 +410,24 @@ pub fn build() {
             "zomzom",
             field_bool().migrate_fill(good_ormning::pg::query::expr::SerialExpr::LitBool(true)).build(),
         );
+        let my_i64 = v.custom_type("MyI64").rust_type("integration_tests::MyI64").base_type(type_i64().build());
+        bananna.field(
+            "zamzam",
+            FieldTypeBuilder(my_i64.field_type())
+                .migrate_fill(
+                    good_ormning::pg::query::expr::SerialExpr::Cast(
+                        Box::new(good_ormning::pg::query::expr::SerialExpr::LitI64(7)),
+                        my_i64.field_type().type_,
+                    ),
+                )
+                .build(),
+        );
+        bananna.field(
+            "zemzem",
+            FieldTypeBuilder(my_i64.field_type())
+                .migrate_fill(good_ormning::pg::query::expr::SerialExpr::LitI64(5))
+                .build(),
+        );
         generate(GenerateArgs {
             db_name: Some("pg_gen_migrate_add_field".to_string()),
             versions: vec![

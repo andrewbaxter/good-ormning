@@ -6,10 +6,8 @@ use {
             SqliteQueryCtx,
             SqliteTableInfo,
             query::expr::{
-                Binding,
                 Expr,
-                ExprType,
-                check_same,
+                check_assignable,
             },
             schema::{
                 field::{
@@ -108,11 +106,11 @@ impl NodeDataDispatch for NodeField_ {
                 let mut qctx = SqliteQueryCtx::new(ctx.errs.clone(), qctx_tables);
                 let expr: Expr = Expr::from(d.clone());
                 let e_res = expr.build(&mut qctx, &path, &HashMap::new());
-                check_same(&mut qctx.errs, &path, &ExprType(vec![(Binding::empty(), Type {
+                check_assignable(&mut qctx.errs, &path, &Type {
                     type_: self.def.type_.type_.type_.clone(),
                     opt: false,
                     arr: false,
-                })]), &e_res.0);
+                }, &e_res.0, Some(&expr));
                 if !qctx.rust_args.is_empty() {
                     qctx
                         .errs
@@ -124,7 +122,7 @@ impl NodeDataDispatch for NodeField_ {
                             ),
                         );
                 }
-                stmt.s(&e_res.1.to_string());
+                stmt.s("(").s(&e_res.1.to_string()).s(")");
             } else {
                 ctx.errs.err(&path, "New column missing default".to_string());
             }

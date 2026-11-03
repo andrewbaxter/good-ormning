@@ -128,6 +128,11 @@ impl QueryBody for Insert {
                             &path,
                             &field_info.type_,
                             &ExprType(vec![(Binding::empty(), src_type)]),
+                            if select.returning.len() == res_type.0.len() {
+                                Some(&select.returning[i].e)
+                            } else {
+                                None
+                            },
                         );
                     }
                 }
@@ -195,7 +200,7 @@ impl QueryBody for Insert {
                         }
                         let path = path.push_back(format!("Insert row {} value {} ({:?})", row_i, i, field_ref));
                         let res = val.build(ctx, &path, &scope);
-                        check_assignable(&mut ctx.errs, &path, &field_info.type_, &res.0);
+                        check_assignable(&mut ctx.errs, &path, &field_info.type_, &res.0, Some(val));
                         out.s(&res.1.to_string());
                     }
                     out.s(")");

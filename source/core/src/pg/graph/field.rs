@@ -150,7 +150,7 @@ impl NodeDataDispatch for NodeField_ {
                     type_: self.def.type_.type_.type_.clone(),
                     opt: false,
                     arr: false,
-                }, &e_res.0);
+                }, &e_res.0, Some(&expr));
                 if !qctx.rust_args.is_empty() {
                     qctx
                         .errs

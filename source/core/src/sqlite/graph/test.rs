@@ -245,7 +245,7 @@ fn test_remove_and_change_field_good() {
         &statements[1..],
         &[
             "alter table \"t\" drop column \"b\"".to_string(),
-            "alter table \"t\" add column \"b\" text not null default 'x'".to_string(),
+            "alter table \"t\" add column \"b\" text not null default ( 'x' )".to_string(),
             "alter table \"t\" drop column \"b\"".to_string(),
         ]
     );
@@ -364,4 +364,32 @@ fn test_index_swap_good() {
             "create index \"i2\" on \"t\" ( \"a\" )"
         ]
     );
+}
+
+#[test]
+fn test_add_field_null_default_bad() {
+    use crate::sqlite::{
+        query::expr::SerialExpr,
+        types::{
+            SimpleSimpleType,
+            SimpleType,
+        },
+    };
+
+    let errs = migrate_versions(vec![{
+        let v = Version::new();
+        let t = v.table("t");
+        t.field("a", field_str().build());
+        v.build()
+    }, {
+        let v = Version::new();
+        let t = v.table("t");
+        t.field("a", field_str().build());
+        t.field("b", field_i32().migrate_fill(SerialExpr::LitNull(SimpleType {
+            custom: None,
+            type_: SimpleSimpleType::I32,
+        })).build());
+        v.build()
+    }]).unwrap_err();
+    assert!(errs.iter().any(|e| e.contains("Expression is optional but destination is not")), "{:?}", errs);
 }

@@ -484,6 +484,21 @@ pub fn build() {
             "zomzom",
             field_bool().default(good_ormning::mariadb::query::expr::SerialExpr::LitBool(true)).build(),
         );
+        let my_i64 = v.custom_type("MyI64").rust_type("integration_tests::MyI64").base_type(type_i64().build());
+        bananna.field(
+            "zamzam",
+            FieldTypeBuilder(my_i64.field_type()).default(good_ormning::mariadb::query::expr::SerialExpr::Cast {
+                expr: Box::new(good_ormning::mariadb::query::expr::SerialExpr::LitI64(7)),
+                type_: my_i64.field_type().type_,
+                type_args: vec![],
+            }).build(),
+        );
+        bananna.field(
+            "zemzem",
+            FieldTypeBuilder(my_i64.field_type())
+                .default(good_ormning::mariadb::query::expr::SerialExpr::LitI64(5))
+                .build(),
+        );
         generate(GenerateArgs {
             db_name: Some("mariadb_gen_migrate_add_field".to_string()),
             versions: vec![(0usize, {

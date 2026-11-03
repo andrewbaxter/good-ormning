@@ -119,7 +119,7 @@ pub fn build_set(
             };
         out.id(&field_info.sql_name).s("=");
         let res = val.build(ctx, &path, scope);
-        check_assignable(&mut ctx.errs, &path, &field_info.type_, &res.0);
+        check_assignable(&mut ctx.errs, &path, &field_info.type_, &res.0, Some(val));
         out.s(&res.1.to_string());
     }
 }
@@ -201,6 +201,7 @@ pub fn build_with(ctx: &mut PgQueryCtx, path: &rpds::Vector<String>, with: &With
                         &path,
                         want,
                         &ExprType(vec![(ExprValName::empty(), got.clone())]),
+                        None,
                     );
                     want.clone()
                 },

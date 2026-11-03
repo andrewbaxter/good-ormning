@@ -100,7 +100,41 @@ pub enum BinOp {
     StringConcat,
 }
 
-pub fn check_assignable(errs: &mut Errs, path: &rpds::Vector<String>, left: &Type, right: &ExprType) {
+pub fn is_sql_literal(e: &Expr) -> bool {
+    return match e {
+        Expr::LitAnyFloat(_) |
+        Expr::LitAnyInt(_) |
+        Expr::LitAuto(_) |
+        Expr::LitBool(_) |
+        Expr::LitBytes(_) |
+        Expr::LitF32(_) |
+        Expr::LitF64(_) |
+        Expr::LitI16(_) |
+        Expr::LitI32(_) |
+        Expr::LitI64(_) |
+        Expr::LitNull(_) |
+        Expr::LitString(_) |
+        Expr::LitU32(_) => true,
+        #[cfg(feature = "chrono")]
+        Expr::LitFixedOffsetTimeChrono(_) => true,
+        #[cfg(feature = "chrono")]
+        Expr::LitUtcTimeChrono(_) => true,
+        #[cfg(feature = "jiff")]
+        Expr::LitUtcTimeJiff(_) => true,
+        Expr::LitArray(elements) => elements.iter().all(is_sql_literal),
+        Expr::Paren(e) => is_sql_literal(e),
+        Expr::PrefixOp { op: PrefixOp::Minus, right } => is_sql_literal(right),
+        _ => false,
+    };
+}
+
+pub fn check_assignable(
+    errs: &mut Errs,
+    path: &rpds::Vector<String>,
+    left: &Type,
+    right: &ExprType,
+    source: Option<&Expr>,
+) {
     let Some(right) = right.assert_scalar(errs, path) else {
         return;
     };
@@ -110,7 +144,8 @@ pub fn check_assignable(errs: &mut Errs, path: &rpds::Vector<String>, left: &Typ
             format!("Expression has type {:?} which is not assignable to {:?}", right.type_.type_, left.type_.type_),
         );
     }
-    if left.type_.custom != right.type_.custom && right.type_.type_ != SimpleSimpleType::AnyNull {
+    if left.type_.custom != right.type_.custom && right.type_.type_ != SimpleSimpleType::AnyNull &&
+        !(right.type_.custom.is_none() && source.is_some_and(is_sql_literal)) {
         errs.err(
             path,
             format!(

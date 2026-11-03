@@ -767,7 +767,9 @@ fn test_migrate_add_field() -> Result<(), loga::Error> {
         //# genemichaels-external: sql-formatter-sqlite
         r#"select
              "bannna"."hizat" as "hizat",
-             "bannna"."zomzom" as "zomzom"
+             "bannna"."zomzom" as "zomzom",
+             "bannna"."zamzam" as "zamzam",
+             "bannna"."zemzem" as "zemzem"
            from
              "bannna"
            "#;
@@ -775,10 +777,57 @@ fn test_migrate_add_field() -> Result<(), loga::Error> {
     )? {
         Some(x) => {
             assert_eq!(x.zomzom, true);
+            assert_eq!(x.zamzam, integration_tests::MyI64(7));
+            assert_eq!(x.zemzem, integration_tests::MyI64(5));
             assert_eq!(&x.hizat, "nizoot");
         },
         None => assert!(false),
     };
+    good_ormning::sqlite::good_query!(
+        dbm,
+        "sqlite_gen_migrate_add_field",
+        //# genemichaels-external: sql-formatter-sqlite
+        r#"update
+             "bannna"
+           set
+             "zamzam" = -9,
+             "zemzem" = (4)
+           "#;
+        &mut db
+    )?;
+    good_ormning::sqlite::good_query!(
+        dbm,
+        "sqlite_gen_migrate_add_field",
+        //# genemichaels-external: sql-formatter-sqlite
+        r#"insert into
+             "bannna" ("hizat", "zomzom", "zamzam", "zemzem")
+           values
+             ('b', false, -1, 2)
+           "#;
+        &mut db
+    )?;
+    let rows = good_ormning::sqlite::good_query_many!(
+        dbm,
+        "sqlite_gen_migrate_add_field",
+        //# genemichaels-external: sql-formatter-sqlite
+        r#"select
+             "bannna"."hizat" as "hizat",
+             "bannna"."zamzam" as "zamzam",
+             "bannna"."zemzem" as "zemzem"
+           from
+             "bannna"
+           order by
+             "bannna"."hizat"
+           "#;
+        &mut db
+    )?.into_iter().map(|r| (r.hizat, r.zamzam, r.zemzem)).collect::<Vec<_>>();
+    assert_eq!(
+        rows,
+        vec![
+            ("b".to_string(), integration_tests::MyI64(-1), integration_tests::MyI64(2)),
+            ("nizoot".to_string(), integration_tests::MyI64(-9), integration_tests::MyI64(4))
+        ]
+    );
     return Ok(());
 }
 

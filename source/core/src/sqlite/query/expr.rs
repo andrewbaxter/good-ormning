@@ -176,11 +176,49 @@ pub enum BinOp {
     StringConcat,
 }
 
-pub fn check_assignable(errs: &mut Errs, path: &rpds::Vector<String>, left: &Type, right: &ExprType) {
+pub fn is_sql_literal(e: &Expr) -> bool {
+    return match e {
+        Expr::LitAnyFloat(_) |
+        Expr::LitAnyInt(_) |
+        Expr::LitAuto(_) |
+        Expr::LitBool(_) |
+        Expr::LitBytes(_) |
+        Expr::LitF32(_) |
+        Expr::LitF64(_) |
+        Expr::LitI16(_) |
+        Expr::LitI32(_) |
+        Expr::LitI64(_) |
+        Expr::LitNull(_) |
+        Expr::LitString(_) |
+        Expr::LitU32(_) => true,
+        #[cfg(feature = "chrono")]
+        Expr::LitFixedOffsetTimeChrono(_) => true,
+        #[cfg(feature = "chrono")]
+        Expr::LitUtcTimeMsChrono(_) => true,
+        #[cfg(feature = "jiff")]
+        Expr::LitUtcTimeMsJiff(_) => true,
+        #[cfg(feature = "chrono")]
+        Expr::LitUtcTimeSChrono(_) => true,
+        #[cfg(feature = "jiff")]
+        Expr::LitUtcTimeSJiff(_) => true,
+        Expr::LitArray(elements) => elements.iter().all(is_sql_literal),
+        Expr::Paren(e) => is_sql_literal(e),
+        Expr::PrefixOp { op: PrefixOp::Minus, right } => is_sql_literal(right),
+        _ => false,
+    };
+}
+
+pub fn check_assignable(
+    errs: &mut Errs,
+    path: &rpds::Vector<String>,
+    left: &Type,
+    right: &ExprType,
+    source: Option<&Expr>,
+) {
     let Some(right) = right.assert_scalar(errs, path) else {
         return;
     };
-    check_general_same_type_assignable(errs, path, left, &right);
+    check_general_same_type_assignable(errs, path, left, &right, source.is_some_and(is_sql_literal));
 }
 
 pub fn check_bool(ctx: &mut SqliteQueryCtx, path: &rpds::Vector<String>, t: &ExprType) {
@@ -287,14 +325,21 @@ pub fn check_general_same_type(
     return out;
 }
 
-pub fn check_general_same_type_assignable(errs: &mut Errs, path: &rpds::Vector<String>, left: &Type, right: &Type) {
+pub fn check_general_same_type_assignable(
+    errs: &mut Errs,
+    path: &rpds::Vector<String>,
+    left: &Type,
+    right: &Type,
+    literal: bool,
+) {
     if unify_types(&left.type_.type_, &right.type_.type_).is_none() {
         errs.err(
             path,
             format!("Expression has type {:?} which is not assignable to {:?}", right.type_.type_, left.type_.type_),
         );
     }
-    if left.type_.custom != right.type_.custom && right.type_.type_ != SimpleSimpleType::AnyNull {
+    if left.type_.custom != right.type_.custom && right.type_.type_ != SimpleSimpleType::AnyNull &&
+        !(literal && right.type_.custom.is_none()) {
         errs.err(
             path,
             format!(

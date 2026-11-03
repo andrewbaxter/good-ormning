@@ -369,3 +369,31 @@ fn test_rename_swap_bad() {
         assert!(errs.iter().any(|e| e.ends_with(expected)), "{} not in {:?}", expected, errs);
     }
 }
+
+#[test]
+fn test_add_field_null_default_bad() {
+    use crate::mariadb::{
+        query::expr::SerialExpr,
+        types::{
+            SimpleSimpleType,
+            SimpleType,
+        },
+    };
+
+    let errs = migrate_versions_result(vec![{
+        let v = Version::new();
+        let t = v.table("t");
+        t.field("a", field_str().build());
+        v.build()
+    }, {
+        let v = Version::new();
+        let t = v.table("t");
+        t.field("a", field_str().build());
+        t.field("b", field_i32().default(SerialExpr::LitNull(SimpleType {
+            custom: None,
+            type_: SimpleSimpleType::I32,
+        })).build());
+        v.build()
+    }]).unwrap_err();
+    assert!(errs.iter().any(|e| e.contains("Expression is optional but destination is not")), "{:?}", errs);
+}

@@ -68,7 +68,7 @@ pub fn build_select_junction(
         }
         for (i, ((_, got), (_, want))) in Iterator::zip(j_body_type.0.iter(), base_type.0.iter()).enumerate() {
             let path = path.push_back(format!("Select return {}", i));
-            check_assignable(&mut ctx.errs, &path, want, &ExprType(vec![(Binding::empty(), got.clone())]));
+            check_assignable(&mut ctx.errs, &path, want, &ExprType(vec![(Binding::empty(), got.clone())]), None);
         }
         out.s(&j_body_tokens.to_string());
     }
