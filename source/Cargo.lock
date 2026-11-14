@@ -1256,7 +1256,7 @@ dependencies = [
 
 [[package]]
 name = "good-ormning"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "aargvark",
  "async-trait",
@@ -1282,7 +1282,7 @@ dependencies = [
 
 [[package]]
 name = "good-ormning-core"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "chrono",
  "dyn-clone",
@@ -1298,7 +1298,7 @@ dependencies = [
 
 [[package]]
 name = "good-ormning-macros"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "convert_case 0.12.0",
  "good-ormning-core",
@@ -1569,7 +1569,7 @@ dependencies = [
 
 [[package]]
 name = "integration_tests"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "chrono",
  "deadpool-postgres",
