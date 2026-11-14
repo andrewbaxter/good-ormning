@@ -4,7 +4,7 @@ package.license = "ISC"
 package.description = "Maybe an ORM"
 package.homepage = "https://github.com/andrewbaxter/good-ormning"
 package.repository = "https://github.com/andrewbaxter/good-ormning"
-package.readme = "../readme.md"
+package.readme = "readme.md"
 
 [package]
 name = "good-ormning"

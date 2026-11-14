@@ -48,3 +48,6 @@ jobs:
       - name: Test
         working-directory: source
         run: cargo test --workspace --all-features
+      - name: Verify packaged crates
+        working-directory: source
+        run: cargo package --workspace --exclude integration_tests --all-features
